@@ -1,0 +1,2 @@
+# Analog EHXPLLL settings that ecppll emits for the example VCO settings.
+setattr -set ICP_CURRENT "12" -set LPF_RESISTOR "8" -set MFG_ENABLE_FILTEROPAMP "1" -set MFG_GMCREF_SEL "2" t:EHXPLLL
