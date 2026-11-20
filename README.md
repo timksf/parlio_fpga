@@ -168,6 +168,10 @@ provides `mkParlioEcp5Pins` (FPGA clock) and `mkParlioEcp5Data` (ESP32 clock).
   that connects to the FPGA `PCLK` pin. Every clock cycle carries a word, and idle
   beats are zero. Stop the clock for more than 40 µs to start a new session.
 
+ESP-IDF v5.5.1 swaps the sample edge enums on the ESP32-C5:
+`PARLIO_SAMPLE_EDGE_NEG` samples the rising edge
+([esp-idf#18012](https://github.com/espressif/esp-idf/issues/18012)).
+
 ## Test
 
 ```sh
@@ -213,6 +217,30 @@ Measured on an ESP32-C5 with this board:
 - FPGA clock: finite captures at 40 MHz and 60 s continuous at 30 MHz were
   error-free. At 40 MHz the receiver's RX FIFO overflowed during continuous capture.
 
+### ESP32-C5 receiver
+
+`examples/esp32-c5-rx` is an ESP-IDF v5.5.1 project that receives this stream with
+PARLIO RX and checks the LFSR sequence once per second. Set `PCLK_ESP` and `RATE_HZ`
+at the top of `main/main.c` to match the bitstream.
+
+```sh
+cd examples/esp32-c5-rx
+idf.py flash monitor
+```
+
+| Signal | ESP32-C5 GPIO |
+|---|---|
+| D0–D7 | 0, 1, 4, 5, 24, 8, 9, 10 |
+| CLK / PCLK | 23 |
+
+With the FPGA clock each line shows a random start state. With the ESP32 clock every
+capture is a new session, so the sequence always starts from state 1 after the same
+number of idle zeros:
+
+```
+offset 5, state 0x0001, 0 errors in 32763 bytes
+```
+
 ## Tools
 
 `make verilog` needs only `bsc`. `make test` also needs Icarus Verilog. With Nix
@@ -226,6 +254,7 @@ src/ParlioTop.bsv        Verilog top mkParlioTxTop
 src/ecp5/                ECP5 primitives, pin adapter and mkParlioEcp5Top
 test/                    testbench and the ODDRX1F simulation model
 examples/colorlight-i5/  example bitstream with its own Makefile, pins and PLL settings
+examples/esp32-c5-rx/    ESP-IDF receiver for the Colorlight example
 docs/                    diagrams, editable in draw.io
 build/                   generated, ignored by git
 ```
