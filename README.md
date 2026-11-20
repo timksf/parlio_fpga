@@ -116,6 +116,22 @@ both with the ports listed under [How it works](#how-it-works):
 
 Keep every output in an I/O-cell register so all lines switch together.
 
+### Resource use
+
+`mkParlioEcp5Top` after Yosys 0.55 `synth_ecp5`, default `FIFO_DEPTH=16`, no `SESSION_SYNC`:
+
+| Configuration | LUT4 | FF | CCU2C | DPR16X4 | ODDRX1F | DCCA |
+|---|---|---|---|---|---|---|
+| `PCLK=fpga CDC=direct`, 8 / 8 | 16 | 42 | 16 | 0 | 9 | 0 |
+| `PCLK=fpga CDC=async`, 8 / 8 | 52 | 99 | 16 | 3 | 9 | 0 |
+| `PCLK=esp`, 8 / 8 | 95 | 142 | 38 | 3 | 8 | 1 |
+| `PCLK=esp`, 8 / 16 | 128 | 166 | 42 | 5 | 8 | 1 |
+| `PCLK=esp`, 16 / 32 | 129 | 198 | 42 | 9 | 16 | 1 |
+
+Widths are `LANE_WIDTH` / `BEAT_WIDTH`. The FIFO maps to distributed RAM (DPR16X4).
+The 32-bit `underflows` counter accounts for 32 FFs and 16 CCU2C in every
+configuration. `PCLK=esp` adds the session timer.
+
 ## Bluespec use
 
 ```bsv
