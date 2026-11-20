@@ -197,12 +197,6 @@ Measured on an ESP32-C5 with this board:
 - FPGA clock: finite captures at 40 MHz and 60 s continuous at 30 MHz were
   error-free. At 40 MHz the receiver's RX FIFO overflowed during continuous capture.
 
-Known issue with the ESP32 clock on this wiring: a one-word `0xFF` pulse
-followed by `0x00`, where all 8 lines fall together, can make the FPGA see an extra
-clock edge and skip a word. This comes from simultaneous switching on the board
-and not from the logic. Stream sources should avoid that pattern or use better
-grounding.
-
 ## Tools
 
 `make verilog` needs only `bsc`. `make test` also needs Icarus Verilog. With Nix
