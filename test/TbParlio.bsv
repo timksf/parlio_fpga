@@ -5,6 +5,7 @@ import Clocks :: *;
 import Parlio     :: *;
 import ParlioEcp5 :: *;
 import TbEspClock :: *;
+import TbParlioRx :: *;
 
 interface TbPhy_ifc#(numeric type width);
     method Bool done;
@@ -163,6 +164,8 @@ module mkTbParlio(Empty);
     TbPhy_ifc#(16)  i_width_16  <- mkTbPhy;
     TbPhy_ifc#(32)  i_width_32  <- mkTbPhy;
     TbEspClock_ifc  i_esp       <- mkTbEspClock;
+    TbParlioRx_ifc  i_rx_rise   <- mkTbParlioRx(Rising);
+    TbParlioRx_ifc  i_rx_fall   <- mkTbParlioRx(Falling);
     Reg#(UInt#(32)) rg_watchdog <- mkReg(0);
 
     rule r_watchdog;
@@ -173,8 +176,8 @@ module mkTbParlio(Empty);
         end
     endrule
 
-    rule r_finish (i_width_1.done && i_width_8.done && i_width_16.done && i_width_32.done && i_esp.done);
-        $display("PASS: all lane widths, reset recovery and ESP32 clock sessions");
+    rule r_finish (i_width_1.done && i_width_8.done && i_width_16.done && i_width_32.done && i_esp.done && i_rx_rise.done && i_rx_fall.done);
+        $display("PASS: all lane widths, reset recovery, ESP32 clock sessions and the receiver at both sample edges");
         $finish(0);
     endrule
 endmodule

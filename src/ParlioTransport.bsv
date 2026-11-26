@@ -5,9 +5,9 @@ import Clocks :: *;
 import AxiStream          :: *;
 import AxiStreamAsyncFifo :: *;
 
-//how the stream enters the PARLIO clock domain
+//how the stream crosses between the PARLIO clock domain and the current clock
 typedef enum {
-    Direct,     //source already runs on the PARLIO clock, combinational pass-through
+    Direct,     //the other side already runs on the PARLIO clock, combinational pass-through
     Async       //dual-clock FIFO, any clock ratio
 } ParlioCdc deriving(Bits, Eq, FShow);
 
@@ -70,6 +70,26 @@ module mkParlioTransportDirect#(Clock pclk)(ParlioTransport_ifc#(data_w));
         method tdest  = 0;
         method tlast  = w_last;
     endinterface
+endmodule
+
+/*
+ * The receive direction: carries a data-only stream from pclk into the current
+ * clock. Async resets the FIFO from the PARLIO side with pclk_rst.
+ */
+module mkParlioTransportRx#(ParlioCdc cdc, Integer depth, Clock pclk, Reset pclk_rst)(ParlioTransport_ifc#(data_w));
+    ParlioTransport_ifc#(data_w) ifc;
+    if(cdc == Async) ifc <- mkParlioTransportRxAsync(depth, pclk, pclk_rst);
+    else             ifc <- mkParlioTransportDirect(pclk);
+    return ifc;
+endmodule
+
+module mkParlioTransportRxAsync#(Integer depth, Clock pclk, Reset pclk_rst)(ParlioTransport_ifc#(data_w));
+    if(depth < 2) error("the async PARLIO transport needs a FIFO depth of at least 2");
+    Clock clk <- exposeCurrentClock;
+    AxiStreamAsyncFifo_ifc#(data_w, 0, 0, 0) i_fifo <- mkAxiStreamAsyncFifo(depth, pclk, pclk_rst, clk);
+
+    interface s_axis = i_fifo.s_axis;
+    interface m_axis = i_fifo.m_axis;
 endmodule
 
 endpackage

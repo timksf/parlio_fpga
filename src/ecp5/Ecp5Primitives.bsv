@@ -54,6 +54,60 @@ module mkODDRX1Fs(ODDRX1Fs_ifc#(n));
     endmethod
 endmodule
 
+//Q0 is D at the rising SCLK edge, Q1 at the falling edge before the next rising one, both change at that rising edge
+(* always_ready *)
+interface IDDRX1F_ifc;
+    (* always_enabled *)
+    method Action d(Bit#(1) data);
+    method Bit#(1) q0;
+    method Bit#(1) q1;
+endinterface
+
+(* always_ready *)
+interface IDDRX1Fs_ifc#(numeric type n);
+    (* always_enabled *)
+    method Action d(Bit#(n) data);
+    method Bit#(n) q0;
+    method Bit#(n) q1;
+endinterface
+
+//RST is active high, the caller passes an inverted reset
+import "BVI" IDDRX1F =
+module vMkIDDRX1F(IDDRX1F_ifc);
+    parameter GSR = "DISABLED";
+
+    default_clock clk(SCLK, (*unused*) clk_gate);
+    default_reset rst(RST);
+
+    method d(D) enable((*inhigh*) EN_d) reset_by(no_reset);
+    method Q0 q0 reset_by(no_reset);
+    method Q1 q1 reset_by(no_reset);
+
+    schedule d C d;
+    schedule (q0, q1) CF (q0, q1, d);
+endmodule
+
+module mkIDDRX1Fs(IDDRX1Fs_ifc#(n));
+    Reset                      rst_high <- invertCurrentReset;
+    Vector#(n, IDDRX1F_ifc)    i_iddrs  <- replicateM(vMkIDDRX1F(reset_by rst_high));
+
+    method Action d(Bit#(n) data);
+        for(Integer i = 0; i < valueOf(n); i = i + 1) i_iddrs[i].d(data[i]);
+    endmethod
+
+    method Bit#(n) q0;
+        Bit#(n) r = 0;
+        for(Integer i = 0; i < valueOf(n); i = i + 1) r[i] = i_iddrs[i].q0;
+        return r;
+    endmethod
+
+    method Bit#(n) q1;
+        Bit#(n) r = 0;
+        for(Integer i = 0; i < valueOf(n); i = i + 1) r[i] = i_iddrs[i].q1;
+        return r;
+    endmethod
+endmodule
+
 interface DCCA_ifc;
     interface Clock clk_o;
 endinterface

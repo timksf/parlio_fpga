@@ -1,5 +1,5 @@
 /*
- * PARLIO RX receiver for the Colorlight i5 example. Captures 32 KiB once per
+ * PARLIO RX receiver for the Colorlight i5 transmitter example. Captures 32 KiB once per
  * second and checks it against the LFSR sequence the bitstream sends.
  *
  *   PCLK_ESP 0   the FPGA forwards the clock (make PCLK=fpga)

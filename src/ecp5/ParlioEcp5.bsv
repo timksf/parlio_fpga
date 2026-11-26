@@ -18,9 +18,9 @@ interface ParlioPins_ifc#(numeric type lane_w);
 endinterface
 
 /*
- * ECP5 pin adapter. All modules run on the PARLIO clock and every output bit
- * leaves through an I/O-cell ODDRX1F with D0 = D1, so a pin holds its value
- * for a full clock period.
+ * ECP5 pin adapters. All modules run on the PARLIO clock. Every transmitter
+ * output bit leaves through an I/O-cell ODDRX1F with D0 = D1, so a pin holds its
+ * value for a full clock period.
  */
 
 //falling launch: the inverted-clock ODDR captures the lane word half a period after the lane register updates
@@ -77,6 +77,27 @@ module mkParlioEcp5Pins#(ParlioTxCfg_t#(beat_w) cfg, ParlioTxLane_ifc#(lane_w) l
 
     method data = i_data.data;
     method clk  = i_clock;
+endmodule
+
+interface ParlioRxPins_ifc#(numeric type lane_w);
+    (* always_ready, always_enabled, prefix = "" *)
+    method Action pins((* port = "DATA" *) Bit#(lane_w) data);
+endinterface
+
+/*
+ * Receiver pin adapter, runs on the PARLIO clock. Every input bit enters an
+ * I/O-cell IDDRX1F, which samples it at both edges. The selected edge's sample
+ * reaches the lane at the next rising edge, so all lines are sampled together.
+ */
+module mkParlioEcp5Lane#(ParlioSampleEdge sample, ParlioRxLane_ifc#(lane_w) lane)(ParlioRxPins_ifc#(lane_w));
+    IDDRX1Fs_ifc#(lane_w) i_data <- mkIDDRX1Fs;
+
+    (* fire_when_enabled, no_implicit_conditions *)
+    rule r_sample;
+        lane.pdata(sample == Rising ? i_data.q0 : i_data.q1);
+    endrule
+
+    method Action pins(Bit#(lane_w) data) = i_data.d(data);
 endmodule
 
 endpackage
